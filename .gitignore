@@ -1,0 +1,63 @@
+# 本地环境和编辑器配置
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+!.env.*.example
+.idea/
+.vscode/
+.claude/
+.superpowers/
+
+# Python 缓存和构建产物
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+build/
+dist/
+
+# 系统、临时文件和日志
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+*.swp
+*.swo
+*.bak*
+*.zip
+
+# 训练日志、检查点和实验运行输出
+runs/
+runs_*/
+oldinit_runs_*/
+logs/
+/*_logs/
+/compare/results/
+/docs/experiments/p1/
+/docs/experiments/p2/
+/docs/experiments/p3/
+/plots/results/
+/plots/results_old/
+# Historical pre-v10 figure/report bundle; verify before publishing.
+/plots/paper_final/
+/docs/reports/
+/rzf_tuned_results/
+/head2head_results.txt
+
+# 可再生的重构验证产物
+/_verify/
+/_rng_reference.pt
+/=1
+
+# 本地论文草稿和渲染产物（发布版本需另行确认）
+/papers/
+2507.01876v1.pdf
+Topology_Aware_*/
+TCOM_Topology_*/

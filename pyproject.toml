@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cf-mimo"
+version = "0.1.0"
+description = "Cell-free massive MIMO downlink beamforming with graph neural networks"
+requires-python = ">=3.12"
+dependencies = [
+    "torch>=2.9",
+    "numpy>=2.0",
+    "pandas>=2.0",
+    "matplotlib>=3.8",
+    "networkx>=3.0",
+    "tqdm>=4.60",
+]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
