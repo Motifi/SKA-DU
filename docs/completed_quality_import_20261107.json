@@ -1,0 +1,123 @@
+{
+  "updated_utc": "2026-11-07T04:18:51.194282+00:00",
+  "timing_rerun": false,
+  "backup_directory": "D:\\Projects\\SKA_DU\\.build\\completed_result_import_20261107",
+  "source_sha256": {
+    "compare/results/per_user_cdf_20261106/per_user_rates_K30.csv": "51a2df8eee3bdb077bf4432f2c0b973df4e1c9d906b45e03d86543c688bc8985",
+    "compare/results/user_rate_diagnostics_20261106/K10/per_user_rates_K10.csv": "7a8ac2e5216887ae6fce36e3589ebd3a90c7bce633d3cf4e7e3406c5c79b22d8"
+  },
+  "quality": {
+    "K30:TopK Association + AS-DUGNN": {
+      "mean": 185.08171905022922,
+      "std": 24.13548596478085,
+      "n": 1000,
+      "source": "compare/results/per_user_cdf_20261106/per_user_rates_K30.csv"
+    },
+    "K30:TopK Association + DeepFP-CF": {
+      "mean": 176.86280679687474,
+      "std": 22.921356919425985,
+      "n": 1000,
+      "source": "compare/results/per_user_cdf_20261106/per_user_rates_K30.csv"
+    },
+    "K30:TopK Association + G-R-WMMSE": {
+      "mean": 202.98763886098396,
+      "std": 26.46140819430567,
+      "n": 1000,
+      "source": "compare/results/per_user_cdf_20261106/per_user_rates_K30.csv"
+    },
+    "K30:TopK Association + WMMSE": {
+      "mean": 215.9903971812531,
+      "std": 28.161827612725826,
+      "n": 1000,
+      "source": "compare/results/per_user_cdf_20261106/per_user_rates_K30.csv"
+    },
+    "K10:TopK Association + AS-DUGNN": {
+      "mean": 114.9734525531426,
+      "std": 9.084129635600627,
+      "n": 1000,
+      "source": "compare/results/user_rate_diagnostics_20261106/K10/per_user_rates_K10.csv"
+    },
+    "K10:TopK Association + DeepFP-CF": {
+      "mean": 109.3214150885559,
+      "std": 7.673908787747087,
+      "n": 1000,
+      "source": "compare/results/user_rate_diagnostics_20261106/K10/per_user_rates_K10.csv"
+    },
+    "K10:TopK Association + G-R-WMMSE": {
+      "mean": 122.28168661038644,
+      "std": 8.206475060456901,
+      "n": 1000,
+      "source": "compare/results/user_rate_diagnostics_20261106/K10/per_user_rates_K10.csv"
+    },
+    "K10:TopK Association + WMMSE": {
+      "mean": 119.68658953053338,
+      "std": 7.592217847203908,
+      "n": 1000,
+      "source": "compare/results/user_rate_diagnostics_20261106/K10/per_user_rates_K10.csv"
+    }
+  },
+  "changed_files": [
+    {
+      "path": "compare/results/baseline_v3/detailed_wsr_per_sample_allK.csv",
+      "old_rows": 30000,
+      "new_rows": 30000,
+      "before_sha256": "eb3702114b9349b44c6bf23a3bfab42eba366bf63266e4e1469b038c609ea012",
+      "after_sha256": "74e5ce6ea191978da78ad27ff5e87f8148046f6fdf843af10037b3481e60d096"
+    },
+    {
+      "path": "compare/results/baseline_v3/detailed_sinr_per_user_allK.csv",
+      "old_rows": 180000,
+      "new_rows": 210000,
+      "before_sha256": "7f351ed5ece6baa1e6b1937d00db4c43040a004a23d59ccfd8d4302fe1114a97",
+      "after_sha256": "ad1364fe67243812b3a321a8eebb7e428b81c3eba923b8499dfb104a7a574cd0"
+    },
+    {
+      "path": "compare/results/baseline_v3/comparison_metrics_all_K.csv",
+      "old_rows": 30,
+      "new_rows": 30,
+      "before_sha256": "7ec0352d79e5601093aef84a2816a48e5cdd15e53530500769e0a517b3d37dd7",
+      "after_sha256": "9e2ee1291b360f18f40cf72c3190a8393baedb082d81949ad87b7c635f46dfc4"
+    },
+    {
+      "path": "compare/results/deepfp_cf_allK/detailed_wsr_per_sample_allK.csv",
+      "old_rows": 5000,
+      "new_rows": 5000,
+      "before_sha256": "e29ef7e9708b24e5f0fd3cef057ccae5af7588ebd350acc20816a27bdd51b78d",
+      "after_sha256": "1489d0ba50fa499a71b80b54fd546e0f6d05564aac41cb1efbafc7222f3a0a93"
+    },
+    {
+      "path": "compare/results/deepfp_cf_allK/detailed_sinr_per_user_allK.csv",
+      "old_rows": 30000,
+      "new_rows": 40000,
+      "before_sha256": "9fbdb52b65fdb63df134fe5a828b125e46494c72aa36028c6c27a72ec8bbbd0e",
+      "after_sha256": "67fe9fb64c0fa06d82b1283a354d4bdcb481453c6e00b5d47aafb6a6fbfca34c"
+    },
+    {
+      "path": "compare/results/deepfp_cf_allK/comparison_metrics_all_K.csv",
+      "old_rows": 5,
+      "new_rows": 5,
+      "before_sha256": "fd87ba1544a66201ef0acc613f56735f6b107b6870b5914e3058ec94ef2dc167",
+      "after_sha256": "6ef9801bf581b181afa8b78cc6205379e3c83eabcd72b39d9a6bcea13ec683d9"
+    },
+    {
+      "path": "compare/results/wmmse_iter_sweep_v2_K30.csv",
+      "old_rows": 12,
+      "new_rows": 12,
+      "before_sha256": "0975e6e1c233cd4d8515138302f9cbc479fcd0dc37b481220ad34f785c9d99fe",
+      "after_sha256": "0585025b29f12190a98350cd24491da76c15cb99f3f7d976dfffcbf0ad58cb0f"
+    },
+    {
+      "path": "compare/results/main_table_K30.csv",
+      "old_rows": 6,
+      "new_rows": 6,
+      "before_sha256": "e6dc522d1d24f534d07b48d7d95083bba5155365d5c8c7c3b48aaf0b812b92ea",
+      "after_sha256": "38fca139b7dd23aff9321af51f9830116c1a579be8d7acbe984a791a7f2fd61d"
+    },
+    {
+      "path": "compare/results/baseline_v3/parallel_latency_K30.json",
+      "before_sha256": "5d21179d39ab3b3ab06d84e4c9d5d070ed9f85525533b27ba1ab8108a7370783",
+      "after_sha256": "bcd6f6a25f36c6729d98d7cf8924d2d6eda3311bc0410b26f29bbb922e68adb6"
+    }
+  ],
+  "timing_note": "All timing fields retained as historical, not claimed as new measurements. New WSR/timing pairing remains unverified."
+}
