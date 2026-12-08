@@ -91,7 +91,6 @@ def main():
         'axes.linewidth':.8,'pdf.fonttype':42,'ps.fonttype':42,'savefig.dpi':300})
     fig,ax=plt.subplots(figsize=(4.3,3.3))
     draw(ax,rates[10]);ax.set(xlim=(0,np.ceil(max(x.max() for x in rates[10].values()))),ylim=(0,1.02))
-    ax.text(.04,.95,r'$K=10$',va='top',transform=ax.transAxes,fontsize=11)
     ax.legend(loc='lower right',framealpha=.95,edgecolor='black')
     fig.tight_layout(pad=.5)
     for suffix in ['pdf','png']:fig.savefig(out/f'per_user_rate_cdf_K10.{suffix}',bbox_inches='tight')
@@ -110,6 +109,7 @@ def main():
     meta={'input_sha256':{'K10':digest(args.k10),'K30':digest(args.k30),'K30_diagnostics':digest(args.k30_diagnostics)},
           'script_sha256':digest(__file__),'CDF':'unsmoothed right-continuous empirical CDF; no users dropped',
           'y_axis_label':'CDF',
+          'main_plot_has_K_label':False,
           'metric':'unweighted log2(1+SINR); original WSR priority weights retained during optimization',
           'population':{'K10':'100 maps x 10 fades x 10 users','K30':'100 maps x 10 fades x 30 users'},
           'K30_diagnostic_population':'first 10 maps x 10 fades x 30 users, chosen before computing power diagnostics',
