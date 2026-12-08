@@ -41,7 +41,7 @@ def draw(ax,rates):
         ax.step(x,y,where='post',color=color,ls=style,label=name,
                 lw=1.8 if name=='SKA-DU' else 1.4,zorder=5 if name=='SKA-DU' else 3)
     ax.grid(True,ls='--',lw=.45,alpha=.35)
-    ax.set(xlabel='Per-user spectral efficiency (bps/Hz)',ylabel='Empirical CDF')
+    ax.set(xlabel='Per-user spectral efficiency (bps/Hz)',ylabel='CDF')
 
 
 def paired_analysis(rates,k):
@@ -109,6 +109,7 @@ def main():
     outputs=sorted(x.name for x in out.iterdir())
     meta={'input_sha256':{'K10':digest(args.k10),'K30':digest(args.k30),'K30_diagnostics':digest(args.k30_diagnostics)},
           'script_sha256':digest(__file__),'CDF':'unsmoothed right-continuous empirical CDF; no users dropped',
+          'y_axis_label':'CDF',
           'metric':'unweighted log2(1+SINR); original WSR priority weights retained during optimization',
           'population':{'K10':'100 maps x 10 fades x 10 users','K30':'100 maps x 10 fades x 30 users'},
           'K30_diagnostic_population':'first 10 maps x 10 fades x 30 users, chosen before computing power diagnostics',
