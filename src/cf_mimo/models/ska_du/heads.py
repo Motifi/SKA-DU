@@ -441,6 +441,29 @@ class V_GNN(nn.Module):
 
 
 # ==================== V_GNN_Subproblem (Idea 3) ====================
+# Supplemental component ablations, selected by the single string option
+# s_cfg["supplement_ablation"]. Every value is FORWARD-ONLY: it changes no
+# parameter and no state-dict key, so all arms share one checkpoint layout and a
+# legacy checkpoint still loads with strict=True.
+#   "none"          full model (default) -- required for the paper SKA_DU
+#   "no_curvature"  force delta_log_a = 0 (drop the per-edge quadratic-weight
+#                   correction; the rest of the subproblem is untouched)
+#   "no_gradient"   force delta_B_full = 0 (drop the linear-term correction;
+#                   every physical edge feature is still fed to the GNN)
+#   "no_uw"         skip the learned U/W heads in every layer and feed the
+#                   closed-form u_mmse / w_mmse to the V subproblem instead
+#   "no_damping"    pin the damping step tau_m = 1 (lambda_m is kept)
+# (The deep-supervision ablation is not a forward switch: use
+# deep_supervision_weight=0 in the training entry point.)
+SUPPLEMENT_ABLATIONS = (
+    "none",
+    "no_curvature",
+    "no_gradient",
+    "no_uw",
+    "no_damping",
+)
+
+
 class V_GNN_Subproblem(nn.Module):
     """
     Idea 3: neural-assisted 4x4 closed-form subproblem solver head.
@@ -458,12 +481,25 @@ class V_GNN_Subproblem(nn.Module):
     head trusts the physics completely: scale_a = 1, ΔB = 0,
     λ_m ≈ 0.1·tr(Q)/N, τ_m = sigmoid(0.85) ≈ 0.7 — i.e. a single damped
     Jacobi WMMSE sweep.
+
+    `supplement_ablation` (see SUPPLEMENT_ABLATIONS) switches one correction
+    term off for the supplement's component study. It is a forward-only flag:
+    "none" reproduces the code above bit-exactly, and no value changes the
+    parameter set.
     """
 
-    def __init__(self, N: int, hidden_edge=128, hidden_node=128, agg_mode="mean"):
+    def __init__(self, N: int, hidden_edge=128, hidden_node=128, agg_mode="mean",
+                 supplement_ablation="none"):
         super().__init__()
         self.N = N
         self.agg_mode = agg_mode
+        ablation = supplement_ablation
+        if ablation not in SUPPLEMENT_ABLATIONS:
+            raise ValueError(
+                f"supplement_ablation must be one of {SUPPLEMENT_ABLATIONS}, "
+                f"got {ablation!r}"
+            )
+        self.supplement_ablation = ablation
 
         # Edge input: [h(2N), v_prev(2N), B_grad(2N), grad_interf(2N),
         #              s(1), u(2), log_w(1), log_a(1), alpha(1)] = 8N + 6
@@ -570,6 +606,11 @@ class V_GNN_Subproblem(nn.Module):
         edge_out = self.edge_dec(z_combined)              # [E, 2N + 1]
         delta_b_norm = torch.view_as_complex(edge_out[:, :2 * N].contiguous().reshape(-1, N, 2))
         delta_log_a = edge_out[:, 2 * N].clamp(-3.0, 3.0)
+        if self.supplement_ablation == "no_curvature":
+            # Ablation: remove the per-edge quadratic-weight correction only.
+            # exp(0) == 1.0 exactly, so a_eff below reduces to the physical
+            # a_coeff while everything else keeps its learned correction.
+            delta_log_a = torch.zeros_like(delta_log_a)
 
         # Corrected quadratic weights: default = physics a_coeff on every (m,k),
         # edges only carry a multiplicative correction.
@@ -583,7 +624,10 @@ class V_GNN_Subproblem(nn.Module):
         # Corrected linear term: default = physics B_grad, edges add ΔB.
         b_scale = b_rms.view(B, 1, 1, 1)[b_idx, 0, 0, 0]  # [E]
         delta_B_full = torch.zeros_like(B_grad)
-        delta_B_full[b_idx, m_idx, :, k_idx] = delta_b_norm * b_scale.view(-1, 1).to(dtype_c)
+        if self.supplement_ablation != "no_gradient":
+            # "no_gradient" keeps every physical edge feature (b_flat / i_flat
+            # above are untouched) and only drops this additive correction.
+            delta_B_full[b_idx, m_idx, :, k_idx] = delta_b_norm * b_scale.view(-1, 1).to(dtype_c)
         B_hat = B_grad + delta_B_full                     # [B, M, N, K]
 
         if S_soft is not None:
@@ -606,6 +650,11 @@ class V_GNN_Subproblem(nn.Module):
         V_solve = _per_ap_leq_norm_B(V_solve, P_max)
 
         # Damped convex combination + final projection
-        V_out = (1.0 - tau_m) * V_prev + tau_m * V_solve
+        if self.supplement_ablation == "no_damping":
+            # Ablation: pin the damping step to 1, i.e. take the subproblem
+            # solution directly. The AP diagonal loading lambda_m above is kept.
+            V_out = V_solve
+        else:
+            V_out = (1.0 - tau_m) * V_prev + tau_m * V_solve
         V_out = _per_ap_leq_norm_B(_mask_by_S_B(V_out, S_soft), P_max)
         return V_out

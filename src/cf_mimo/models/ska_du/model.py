@@ -7,6 +7,7 @@ import torch.nn as nn
 
 # Shared head set for the sparse and dense graph models.
 from .heads import (
+    SUPPLEMENT_ABLATIONS,
     U_GNN,
     W_DNN,
     V_GNN,
@@ -249,6 +250,22 @@ class SparseUnfoldingBeamformer(nn.Module):
             raise ValueError(
                 f"v_head_mode must be 'mlp' or 'subproblem', got {self.v_head_mode!r}"
             )
+        # ---- supplement component ablations (forward-only switches) ----
+        # One string selects which single paper component is removed for the
+        # supplement's component study: "none" (full model), "no_curvature",
+        # "no_gradient", "no_uw" or "no_damping". The switches change forward
+        # behaviour only: the parameter set and every state-dict key are
+        # identical, so one checkpoint layout serves all arms and legacy
+        # checkpoints still load with strict=True. "none" reproduces the
+        # pre-switch code path exactly. The deep-supervision ablation is NOT
+        # handled here -- set deep_supervision_weight=0 in the training entry.
+        ablation = self.s_cfg.get("supplement_ablation", "none")
+        if ablation not in SUPPLEMENT_ABLATIONS:
+            raise ValueError(
+                f"supplement_ablation must be one of {SUPPLEMENT_ABLATIONS}, "
+                f"got {ablation!r}"
+            )
+        self.supplement_ablation = str(ablation)
         self.deep_supervision = bool(self.s_cfg.get("deep_supervision", False))
         self.deep_supervision_weight = float(self.s_cfg.get("deep_supervision_weight", 0.3))
 
@@ -306,6 +323,7 @@ class SparseUnfoldingBeamformer(nn.Module):
                         hidden_edge=int(self.s_cfg.get("v_hidden_edge", 128)),
                         hidden_node=int(self.s_cfg.get("v_hidden_node", 128)),
                         agg_mode=v_agg_mode,
+                        supplement_ablation=self.supplement_ablation,
                     )
                     for _ in range(self.n_layers)
                 ])
@@ -315,6 +333,7 @@ class SparseUnfoldingBeamformer(nn.Module):
                     hidden_edge=int(self.s_cfg.get("v_hidden_edge", 128)),
                     hidden_node=int(self.s_cfg.get("v_hidden_node", 128)),
                     agg_mode=v_agg_mode,
+                    supplement_ablation=self.supplement_ablation,
                 )
 
         # NOTE: two index-embedding layers (ap_emb_layer / ue_emb_layer, 16*(M+K)
@@ -1275,6 +1294,14 @@ class SparseUnfoldingBeamformer(nn.Module):
         collect_layer_vs = bool(getattr(self, "deep_supervision", False))
         self.last_layer_vs = [] if collect_layer_vs else None
 
+        # "no_uw" ablation: skip the learned U/W heads in EVERY layer and feed
+        # the closed-form u_mmse / w_mmse to the V head instead. The heads stay
+        # constructed (identical state-dict keys, strict legacy loading) but are
+        # never called, so they simply receive no gradient in this arm. It needs
+        # the physics dict, which use_phys guarantees for the subproblem head.
+        skip_uw = bool(getattr(self, "supplement_ablation", "none") == "no_uw"
+                       and use_phys)
+
         layers_aux = []
 
         # 4. Unfolding Loop
@@ -1295,20 +1322,25 @@ class SparseUnfoldingBeamformer(nn.Module):
                         H, V, alpha=alpha_bk, noise_power=self.noise_power,
                     )
 
-            if getattr(self, "phys_uw", False) and phys is not None:
-                u = u_net(H_scaled, V, graph, S_use, alpha=alpha_bk,
-                          u_base=phys["u_mmse"])
+            if skip_uw:
+                # "no_uw" ablation: the closed form replaces the learned heads.
+                u = phys["u_mmse"]
+                w = phys["w_mmse"]
             else:
-                u = u_net(H_scaled, V, graph, S_use, alpha=alpha_bk)
-            if torch.isnan(u).any():
-                u = safe_nan_to_num(u, 0.0)
+                if getattr(self, "phys_uw", False) and phys is not None:
+                    u = u_net(H_scaled, V, graph, S_use, alpha=alpha_bk,
+                              u_base=phys["u_mmse"])
+                else:
+                    u = u_net(H_scaled, V, graph, S_use, alpha=alpha_bk)
+                if torch.isnan(u).any():
+                    u = safe_nan_to_num(u, 0.0)
 
-            if getattr(self, "phys_uw", False) and phys is not None:
-                w = w_net(u, alpha=alpha_bk, w_base=phys["w_mmse"])
-            else:
-                w = w_net(u, alpha=alpha_bk)
-            if torch.isnan(w).any():
-                w = safe_nan_to_num(w, 1e-6)
+                if getattr(self, "phys_uw", False) and phys is not None:
+                    w = w_net(u, alpha=alpha_bk, w_base=phys["w_mmse"])
+                else:
+                    w = w_net(u, alpha=alpha_bk)
+                if torch.isnan(w).any():
+                    w = safe_nan_to_num(w, 1e-6)
 
             if getattr(self, "v_head_mode", "mlp") == "subproblem":
                 # Idea 3: neural-assisted 4x4 closed-form solver. phys is never
@@ -1471,6 +1503,9 @@ class SKA_DU(SparseUnfoldingBeamformer):
             "deep_supervision": True,
             "deep_supervision_weight": 0.3,
             "v_head_mode": "subproblem",
+            # The supplement's forward-only component ablations must never be
+            # labeled the paper model: only the full configuration is SKA-DU.
+            "supplement_ablation": "none",
         }
         for key, value in paper.items():
             if key in cfg and cfg[key] != value:

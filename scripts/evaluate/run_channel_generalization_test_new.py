@@ -429,7 +429,8 @@ def main():
         r["Scale"] = s
         rows_rayleigh_raw.append(r)
     df_rayleigh_raw = pd.DataFrame(rows_rayleigh_raw)[keep_algos + ["Scale"]]
-    df_rayleigh_pct = convert_to_percent(df_rayleigh_raw, "Scale", ref_x=1.0)
+    if not learned_only:
+        df_rayleigh_pct = convert_to_percent(df_rayleigh_raw, "Scale", ref_x=1.0)
 
     # 4) Rician transition
     reuse_rician = (
@@ -446,7 +447,8 @@ def main():
         r["K_Factor"] = k
         rows_rician_raw.append(r)
     df_rician_raw = pd.DataFrame(rows_rician_raw)[keep_algos + ["K_Factor"]]
-    df_rician_pct = convert_to_percent(df_rician_raw, "K_Factor", ref_x=1.0)
+    if not learned_only:
+        df_rician_pct = convert_to_percent(df_rician_raw, "K_Factor", ref_x=1.0)
 
     # 5) LOS adjustment
     reuse_los = (
@@ -463,7 +465,8 @@ def main():
         r["Strength"] = st
         rows_los_raw.append(r)
     df_los_raw = pd.DataFrame(rows_los_raw)[keep_algos + ["Strength"]]
-    df_los_pct = convert_to_percent(df_los_raw, "Strength", ref_x=0.0)
+    if not learned_only:
+        df_los_pct = convert_to_percent(df_los_raw, "Strength", ref_x=0.0)
 
     # 保存 raw 和 percent 两套结果
     df_rayleigh_raw.to_csv(out_dir / "general_rayleigh_new_raw.csv", index=False)
@@ -478,7 +481,7 @@ def main():
         df_rician_pct.to_csv(out_dir / "general_rician_new.csv", index=False)
         df_los_pct.to_csv(out_dir / "general_los_new.csv", index=False)
 
-    print("\n[Done] Saved raw and percentage generalization results to:", out_dir)
+    print("\n[Done] Saved generalization results to:", out_dir)
 
 
 if __name__ == "__main__":

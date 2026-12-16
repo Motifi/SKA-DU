@@ -252,6 +252,7 @@ def run_wsr_training(
     val_reuse_cache: bool = False,
     resume: bool = False,
     resume_from: Optional[str] = None,
+    training_objective: Optional[Callable] = None,
 ):
     """
     Full multi-K training loop (buffer-refill style) maximizing WSR.
@@ -509,6 +510,10 @@ def run_wsr_training(
                     wsr_b = rates.sum(dim=1)
                     wsr_mean = wsr_b.mean()
                     loss = -wsr_mean
+                    if training_objective is not None:
+                        # A staged objective may replace the loss during training only.
+                        # Validation and checkpoint selection always use held-out WSR.
+                        loss = training_objective(global_step, V, wsr_mean)
                     if extra_loss is not None:
                         loss = loss + extra_loss
 
@@ -516,10 +521,19 @@ def run_wsr_training(
                     loss.backward()
 
                     if args.max_grad_norm > 0:
-                        torch.nn.utils.clip_grad_norm_(
+                        grad_norm = torch.nn.utils.clip_grad_norm_(
                             model.parameters(),
                             max_norm=args.max_grad_norm,
                         )
+                        if getattr(args, "record_gradient_norm", False):
+                            # Read the existing pre-clip norm, without a second pass over parameters.
+                            norm = grad_norm.item()
+                            if not (0 <= norm < float("inf")):
+                                raise FloatingPointError(f"Invalid gradient at step {global_step + 1}")
+                            with (scenario_dir / "gradient_norm.csv").open("a", encoding="utf-8") as trace:
+                                if global_step == 0:
+                                    trace.write("step,pre_clip_l2\n")
+                                trace.write(f"{global_step + 1},{norm}\n")
 
                     optimizer.step()
                     global_step += 1

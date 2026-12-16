@@ -132,7 +132,7 @@ def _init_V(H: torch.Tensor, S_bool: torch.Tensor, P_max: float, noise: float) -
     V = init_v_zf_rzf_per_ap(
         H, S_bool.to(torch.float32), P_max, noise,
         mode="rzf", rzf_factor=1.0, min_beta_scale=1e-8,
-    ).to(torch.complex128)
+    ).to(H.dtype)
     return _mask_and_normalize_init(V, S_bool, P_max)
 
 
@@ -148,6 +148,7 @@ def grwmmse_parallel_vectorized(
     beta: float = 0.7,
     beta_decay: float = 0.1,
     snapshot_steps: Sequence[int] = (),
+    compute_dtype: torch.dtype = torch.complex128,
 ):
     """Batched/re-implemented ``grwmmse_solver_fixedS(..., mode="parallel")``.
 
@@ -157,6 +158,9 @@ def grwmmse_parallel_vectorized(
     ``rel_change < delta`` break.  Returns ``(V, snapshots, executed_iters)``.
     ``snapshots[t]`` is V after outer iteration t (frozen at the sample's stop
     point, exactly as an upstream run with ``max_iter=t`` would return).
+    The default is the original complex128 solver, regardless of input dtype.
+    For precision diagnostics, complex64 also runs the RZF solves and EVD
+    in complex64 and the power bisection in float32.
     """
     single = H.dim() == 3
     if single:
@@ -166,7 +170,10 @@ def grwmmse_parallel_vectorized(
             user_weights = user_weights.unsqueeze(0)
 
     B, M, N, K = H.shape
-    cdtype, rdtype = torch.complex128, torch.float64
+    if compute_dtype not in (torch.complex128, torch.complex64):
+        raise ValueError("compute_dtype must be torch.complex128 or torch.complex64")
+    cdtype = compute_dtype
+    rdtype = torch.float64 if cdtype == torch.complex128 else torch.float32
     device = H.device
     H = H.to(device=device, dtype=cdtype)
     S = S.to(device=device)
