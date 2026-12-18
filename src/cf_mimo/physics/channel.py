@@ -21,7 +21,7 @@ SHADOWING_STD_DB = 8.0   # log-normal shadowing std [dB]
 MIN_DISTANCE_M = 1.0     # distance clamp to avoid log(0) [m]
 
 
-def gen_channel(cf_network):
+def gen_channel(cf_network, *, return_beta=False):
     """
     生成符合物理规律的信道 H [M, N, K]
     包含:
@@ -63,7 +63,7 @@ def gen_channel(cf_network):
     # 5. 组合: H = sqrt(LargeScale) * SmallScale，广播 [M, K] -> [M, 1, K]
     H = H_small * torch.sqrt(large_scale_gain.unsqueeze(1))
 
-    return H
+    return (H, large_scale_gain) if return_beta else H
 
 
 def gen_channel_batch(ap_pos, ue_pos, N, device=None):

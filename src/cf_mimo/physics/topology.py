@@ -48,6 +48,7 @@ class NetWorkConfig:
     num_hotspots: int = 3
     hotspot_radius: float = 40.0
     hotspot_ratio: float = 0.8
+    strict_spacing: bool = False  # opt in without changing archived draws
 
     def __post_init__(self):
         # 参数一致性检查（本类是 stdlib dataclass，pydantic validator 不适用）。
@@ -124,6 +125,7 @@ class CellFreeNetwork:
         Tuple[float, float]]:
         """Poisson Disk Sampling算法"""
         cell_size = radius / np.sqrt(2)
+        reach = 2 if getattr(self.config, "strict_spacing", False) else 1
         grid_width = int(math.ceil(width / cell_size))
         grid_height = int(math.ceil(height / cell_size))
         grid = [-1] * (grid_width * grid_height)
@@ -156,8 +158,8 @@ class CellFreeNetwork:
                 row = int(ny // cell_size)
                 too_close = False
 
-                for gc in range(max(col - 1, 0), min(col + 2, grid_width)):
-                    for gr in range(max(row - 1, 0), min(row + 2, grid_height)):
+                for gc in range(max(col - reach, 0), min(col + reach + 1, grid_width)):
+                    for gr in range(max(row - reach, 0), min(row + reach + 1, grid_height)):
                         grid_idx = gr * grid_width + gc
                         point_idx = grid[grid_idx]
                         if point_idx != -1:

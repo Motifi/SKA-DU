@@ -1281,10 +1281,6 @@ class SparseUnfoldingBeamformer(nn.Module):
             "edge_score": p_e,
         }
 
-        # Input Scaling
-        h_power = (H.abs() ** 2).mean(dim=(1, 2, 3), keepdim=True).sqrt()
-        H_scaled = H / (h_power.clamp_min(1e-9))
-
         # Upgrade switches (§2 Idea 1 / §2.3 Idea 2 / §3 Idea 3). Read every
         # forward (not only in __init__) so eval-time s_cfg edits take effect.
         use_phys = bool(getattr(self, "phys_uw", False)
@@ -1295,24 +1291,18 @@ class SparseUnfoldingBeamformer(nn.Module):
         self.last_layer_vs = [] if collect_layer_vs else None
 
         # "no_uw" ablation: skip the learned U/W heads in EVERY layer and feed
-        # the closed-form u_mmse / w_mmse to the V head instead. The heads stay
-        # constructed (identical state-dict keys, strict legacy loading) but are
-        # never called, so they simply receive no gradient in this arm. It needs
-        # the physics dict, which use_phys guarantees for the subproblem head.
+        # the closed-form u_mmse / w_mmse to the V head instead. The legacy
+        # ablation retains the unused heads, the compact variant removes them.
         skip_uw = bool(getattr(self, "supplement_ablation", "none") == "no_uw"
                        and use_phys)
+        if not skip_uw or self.v_head_mode != "subproblem":
+            h_power = (H.abs() ** 2).mean(dim=(1, 2, 3), keepdim=True).sqrt()
+            H_scaled = H / h_power.clamp_min(1e-9)
 
         layers_aux = []
 
         # 4. Unfolding Loop
         for layer in range(self.n_layers):
-            if untie:
-                u_net = self.u_nets[layer]
-                w_net = self.w_nets[layer]
-            else:
-                u_net = self.u_net
-                w_net = self.w_net
-
             # Idea 1: closed-form physics on the RAW H (never H_scaled — the
             # per-sample h_power division destroys the SNR these formulas need).
             phys = None
@@ -1327,6 +1317,8 @@ class SparseUnfoldingBeamformer(nn.Module):
                 u = phys["u_mmse"]
                 w = phys["w_mmse"]
             else:
+                u_net = self.u_nets[layer] if untie else self.u_net
+                w_net = self.w_nets[layer] if untie else self.w_net
                 if getattr(self, "phys_uw", False) and phys is not None:
                     u = u_net(H_scaled, V, graph, S_use, alpha=alpha_bk,
                               u_base=phys["u_mmse"])
@@ -1350,7 +1342,7 @@ class SparseUnfoldingBeamformer(nn.Module):
                     v_sub = self.v_sub_nets[layer]
                 else:
                     v_sub = self.v_sub_net
-                phys_sub = dict(phys, u_mmse=u, w_mmse=w)
+                phys_sub = phys if skip_uw else dict(phys, u_mmse=u, w_mmse=w)
                 V = v_sub(H, V, phys_sub, graph, self.P_max, S_use, alpha=alpha_bk)
             else:
                 if untie:

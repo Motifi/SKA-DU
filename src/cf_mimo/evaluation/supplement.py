@@ -135,7 +135,7 @@ def count_params(key, model):
     if not hasattr(model, "v_sub_nets"):
         return total, total
     active = count(model.v_sub_nets.parameters())
-    if key != "no_uw":
+    if getattr(model, "supplement_ablation", None) != "no_uw" and key != "no_uw":
         active += count(model.u_nets.parameters()) + count(model.w_nets.parameters())
     # Count the forward modules, retaining shared decoder rows for clamped outputs.
     return active, total
